@@ -6,7 +6,7 @@ category: data
 tags: [tidyr, tidyverse, tidy-data, reshape, who, missing-values, mhedas]
 source_lessons: [L2]
 level: beginner
-order: 4
+order: 5
 datasets: [tidyr::who]
 packages:
   - name: tidyr
