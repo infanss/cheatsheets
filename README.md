@@ -65,6 +65,10 @@ How it renders:
 - Fence an R block as ```` ```r plot ```` to show its output after the code: every plot it draws,
   plus any `.png`, `.gif`, `.svg` or `.html` file it saves (an htmlwidget is shown interactive).
   The block must draw the plot itself, e.g. end with `p` rather than only `p <- ggplot(...)`.
+- A ```` ```output ```` block right after a code block shows console output: styled apart from code, no Copy button,
+  not run. Paste the real output.
+- A ```` ```quiz ```` block becomes a practice quiz. One line per item: `? question`, `+ right option`,
+  `- wrong option`, `= explanation` shown after answering; questions are separated by blank lines.
 
 ## Code examples are tested
 

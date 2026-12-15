@@ -290,6 +290,7 @@ if (window.marked) {
   marked.use({
     renderer: {
       code(code, info) {
+        if ((info || "").trim() === "quiz") return renderQuiz(code);
         if (!/\bplot\b/.test(info || "")) return false;
         plotBlock += 1;
         const lang = (info.match(/^\S+/) || [""])[0];
@@ -297,6 +298,74 @@ if (window.marked) {
       },
     },
   });
+}
+
+// Inline `code` inside quiz text; everything else is escaped.
+function inlineCode(text) {
+  return esc(text).replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+// ```quiz block: "? question", "+ right option", "- wrong option", "= explanation".
+function renderQuiz(text) {
+  const qs = [];
+  for (const line of text.split("\n")) {
+    const m = line.match(/^([?+=-])\s+(.*)$/);
+    if (!m) continue;
+    const [, mark, body] = m;
+    if (mark === "?") qs.push({ prompt: body, options: [], why: "" });
+    else if (!qs.length) continue;
+    else if (mark === "=") qs[qs.length - 1].why = body;
+    else qs[qs.length - 1].options.push({ text: body, correct: mark === "+" });
+  }
+  if (!qs.length) return false;
+  return `<div class="quiz" data-total="${qs.length}">${qs.map((q, i) => `
+    <div class="quiz-q">
+      <p class="quiz-prompt"><span class="quiz-n">${i + 1}</span>${inlineCode(q.prompt)}</p>
+      <div class="quiz-options">${q.options.map((o) =>
+        `<button type="button" class="quiz-opt" data-correct="${o.correct ? 1 : 0}">${inlineCode(o.text)}</button>`).join("")}</div>
+      <p class="quiz-why" hidden>${inlineCode(q.why)}</p>
+    </div>`).join("")}
+    <div class="quiz-foot"><span class="quiz-score">0 of ${qs.length} answered</span><button type="button" class="link-btn quiz-reset">Start over</button></div>
+  </div>\n`;
+}
+
+function answerQuiz(btn) {
+  const q = btn.closest(".quiz-q");
+  if (q.dataset.done) return;
+  q.dataset.done = btn.dataset.correct === "1" ? "right" : "wrong";
+  btn.classList.add(q.dataset.done);
+  for (const opt of $$(".quiz-opt", q)) {
+    opt.disabled = true;
+    if (opt.dataset.correct === "1") opt.classList.add("right");
+  }
+  const why = $(".quiz-why", q);
+  const answer = $(".quiz-opt[data-correct='1']", q);
+  why.innerHTML = (q.dataset.done === "right" ? "<strong>Correct.</strong> " :
+    `<strong>Not quite:</strong> the answer is ${answer ? answer.innerHTML : "another option"}. `) + why.innerHTML;
+  why.hidden = false;
+  updateQuizScore(q.closest(".quiz"));
+}
+
+function updateQuizScore(quiz) {
+  const done = $$(".quiz-q[data-done]", quiz);
+  const right = done.filter((q) => q.dataset.done === "right").length;
+  $(".quiz-score", quiz).textContent = done.length
+    ? `${right} of ${done.length} correct · ${done.length} of ${quiz.dataset.total} answered`
+    : `0 of ${quiz.dataset.total} answered`;
+}
+
+function resetQuiz(quiz) {
+  for (const q of $$(".quiz-q", quiz)) {
+    delete q.dataset.done;
+    for (const opt of $$(".quiz-opt", q)) {
+      opt.disabled = false;
+      opt.classList.remove("right", "wrong");
+    }
+    const why = $(".quiz-why", q);
+    why.innerHTML = why.innerHTML.replace(/^<strong>(Correct\.|Not quite:)<\/strong> (the answer is .*?\. )?/, "");
+    why.hidden = true;
+  }
+  updateQuizScore(quiz);
 }
 
 function plotFigure(files) {
@@ -317,7 +386,9 @@ function enhanceCode(prose, plots) {
     if (window.hljs && lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
     const wrap = document.createElement("div");
     wrap.className = `code lang-${lang || "text"}`;
-    wrap.innerHTML = `<div class="code-head"><span>${esc(lang || "text")}</span><button type="button" class="copy-btn">Copy</button></div>`;
+    wrap.innerHTML = lang === "output"
+      ? `<div class="code-head"><span>Output</span></div>`
+      : `<div class="code-head"><span>${esc(lang || "text")}</span><button type="button" class="copy-btn">Copy</button></div>`;
     pre.before(wrap);
     wrap.appendChild(pre);
     const files = pre.dataset.plot && plots && plots[pre.dataset.plot];
@@ -650,6 +721,16 @@ function bind() {
     const pkg = e.target.closest(".badge-pkg[data-pkg]");
     if (pkg) {
       togglePackage(pkg.dataset.pkg, true);
+      return;
+    }
+    const opt = e.target.closest(".quiz-opt");
+    if (opt) {
+      answerQuiz(opt);
+      return;
+    }
+    const reset = e.target.closest(".quiz-reset");
+    if (reset) {
+      resetQuiz(reset.closest(".quiz"));
       return;
     }
     const copy = e.target.closest(".copy-btn");

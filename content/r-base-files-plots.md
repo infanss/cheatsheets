@@ -6,7 +6,7 @@ category: basics
 tags: [base-r, io, csv, rds, png, pdf, mhedas]
 source_lessons: [L1]
 level: beginner
-order: 2
+order: 3
 datasets: [MASS::birthwt]
 packages:
   - name: base R

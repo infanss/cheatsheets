@@ -361,7 +361,7 @@ apply(m, 2, mean)               # per column: 2 5 8 11
 aggregate(mpg ~ cyl, data = mtcars, FUN = mean)
 ```
 
-Which one: `apply` for matrices, `lapply`/`sapply`/`vapply` for lists, `tapply` for one vector split by groups, `aggregate` for a data frame.
+Which one: `apply` for matrices, `lapply`/`sapply`/`vapply` for lists, `tapply` for one vector split by groups, `aggregate` for a data frame. All of them side by side, with a practice quiz: [the apply family](#/r/r-apply-family).
 
 ## Simulation
 ### Random numbers
