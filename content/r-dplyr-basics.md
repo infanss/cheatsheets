@@ -6,7 +6,7 @@ category: data
 tags: [dplyr, tidyverse, wrangling, joins, mhedas]
 source_lessons: [L2]
 level: beginner
-order: 4
+order: 5
 packages:
   - name: dplyr
     version: "1.2.1"
