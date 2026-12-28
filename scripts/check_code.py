@@ -7,7 +7,8 @@ objects from earlier ones, just like a reader copying them in order.
 
 Lines that only make sense interactively are skipped: install.packages(),
 setwd(), ?help, help.search() and example(). A block whose first line is
-`# not run` is skipped entirely.
+`# not run` is skipped entirely. So is a block fenced as ```python template
+(a pattern with placeholder names), but its syntax is still checked.
 
 With --plots DIR, every block fenced as ```r plot is also rendered: each plot
 it draws becomes DIR/<slug>-<n>-<k>.png, and any .png/.gif/.svg/.html file the
@@ -42,6 +43,7 @@ BASE_R = {
     "base", "stats", "utils", "graphics", "grDevices", "methods", "datasets",
     "tools", "parallel", "grid", "splines", "stats4", "tcltk", "compiler",
 }
+STDLIB = "standard library"   # package name used by sheets that need no pip install
 PRELUDE = {
     # Plots go nowhere unless a plot block opens its own PNG device; warnings print at once.
     "r": r"""pdf(NULL)
@@ -91,6 +93,10 @@ def scripts_for(body, slug=None, plot_dir=None):
         n += bool(is_plot)
         if code.lstrip().lower().startswith("# not run"):
             continue
+        if re.search(r"\btemplate\b", info):
+            if lang == "python":   # compile only: a syntax error still fails the sheet
+                out[lang] = out.get(lang, "") + f"compile({code!r}, 'template', 'exec')\n"
+            continue
         if lang == "r":
             code = "\n".join("# skipped: " + ln if INTERACTIVE_R.match(ln) else ln
                              for ln in code.splitlines()) + "\n"
@@ -138,7 +144,7 @@ def py_packages(patterns):
     for _, meta, _ in sheets(patterns):
         if meta.get("lang") in ("python", "both"):
             found.update(p["name"] for p in meta.get("packages") or [])
-    return sorted(found, key=str.lower)
+    return sorted(found - {STDLIB}, key=str.lower)
 
 
 def main():

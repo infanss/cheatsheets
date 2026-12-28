@@ -531,3 +531,10 @@ button.badge-pkg:hover { border-color: var(--accent); }
 .quiz-why { margin: 10px 0 0; color: var(--text-2); font-size: 14px; }
 .quiz-foot { display: flex; align-items: center; justify-content: space-between; color: var(--text-3); font-size: 13px; }
 .quiz-reset { font-size: 13px; }
+
+/* template blocks: patterns with placeholder names, not runnable as is */
+.code-head em {
+  margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+  background: var(--tag-other-bg); color: var(--tag-other);
+  font-style: normal; text-transform: none; letter-spacing: 0;
+}

@@ -291,10 +291,12 @@ if (window.marked) {
     renderer: {
       code(code, info) {
         if ((info || "").trim() === "quiz") return renderQuiz(code);
-        if (!/\bplot\b/.test(info || "")) return false;
-        plotBlock += 1;
+        const plot = /\bplot\b/.test(info || "");
+        const template = /\btemplate\b/.test(info || "");
+        if (!plot && !template) return false;
+        if (plot) plotBlock += 1;
         const lang = (info.match(/^\S+/) || [""])[0];
-        return `<pre data-plot="${plotBlock}"><code class="language-${esc(lang)}">${esc(code.replace(/\n$/, ""))}\n</code></pre>\n`;
+        return `<pre${plot ? ` data-plot="${plotBlock}"` : ""}${template ? " data-template" : ""}><code class="language-${esc(lang)}">${esc(code.replace(/\n$/, ""))}\n</code></pre>\n`;
       },
     },
   });
@@ -388,7 +390,7 @@ function enhanceCode(prose, plots) {
     wrap.className = `code lang-${lang || "text"}`;
     wrap.innerHTML = lang === "output"
       ? `<div class="code-head"><span>Output</span></div>`
-      : `<div class="code-head"><span>${esc(lang || "text")}</span><button type="button" class="copy-btn">Copy</button></div>`;
+      : `<div class="code-head"><span>${esc(lang || "text")}${"template" in pre.dataset ? ` <em title="A pattern: replace the names with your own">template</em>` : ""}</span><button type="button" class="copy-btn">Copy</button></div>`;
     pre.before(wrap);
     wrap.appendChild(pre);
     const files = pre.dataset.plot && plots && plots[pre.dataset.plot];

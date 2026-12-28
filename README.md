@@ -76,6 +76,9 @@ How it renders:
 (and ```` ```python ```` blocks in one Python process), in a temporary folder.
 - Interactive lines are skipped: `install.packages()`, `setwd()`, `?topic`, `help.search()`, `example()`.
 - A block whose first line is `# not run` is skipped, e.g. code that needs a database or a private file.
+- A ```` ```python template ```` block is a pattern with placeholder names: labelled "template" on the site,
+  not run, but its syntax is checked.
+- Python sheets that need no pip install use the package name `standard library`.
 - Packages are detected from `library()`, `pkg::` and `install.packages()` calls, so CI installs them automatically.
 - `--plots plots` also renders the ```` ```r plot ```` blocks into `plots/` (not committed; CI renders them for the site).
 - Locally it needs R and the packages installed; `--strict` also fails on warnings.
