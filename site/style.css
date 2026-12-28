@@ -538,3 +538,7 @@ button.badge-pkg:hover { border-color: var(--accent); }
   background: var(--tag-other-bg); color: var(--tag-other);
   font-style: normal; text-transform: none; letter-spacing: 0;
 }
+
+/* headings must land below the sticky filter bar */
+.prose h2, .prose h3 { scroll-margin-top: 76px; }
+@media (max-width: 860px) { .prose h2, .prose h3 { scroll-margin-top: 128px; } }

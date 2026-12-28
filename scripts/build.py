@@ -18,6 +18,7 @@ import http.server
 import json
 import re
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -76,17 +77,33 @@ def validate(path, meta):
     return errors, warnings
 
 
-INTERNAL_LINK = re.compile(r"\]\(#/(python|r)/([\w-]+)\)")
+INTERNAL_LINK = re.compile(r"\]\(#/(python|r)/([\w-]+)(?:/([^)\s]+))?\)")
+
+
+def section_ids(body):
+    """Heading ids of a sheet, built the same way as slugify() in site/app.js."""
+    text = re.sub(r"^```.*?^```", "", body, flags=re.DOTALL | re.MULTILINE)
+    ids = set()
+    for title in re.findall(r"^#{2,3} (.+)$", text, re.MULTILINE):
+        base = re.sub(r"[\W_]+", "-", title.lower()).strip("-") or "section"
+        name, n = base, 2
+        while name in ids:
+            name, n = f"{base}-{n}", n + 1
+        ids.add(name)
+    return ids
 
 
 def check_links(items):
-    """Every [text](#/lang/slug) link must point to an existing sheet."""
-    slugs = {it["slug"] for it in items}
+    """Every [text](#/lang/slug) or [text](#/lang/slug/section) link must exist."""
+    slugs = {it["slug"]: section_ids(it["body"]) for it in items}
     problems = 0
     for it in items:
-        for _, slug in INTERNAL_LINK.findall(it["body"]):
+        for _, slug, section in INTERNAL_LINK.findall(it["body"]):
             if slug not in slugs:
                 print(f"ERROR {it['file']}: link to unknown cheatsheet '{slug}'")
+                problems += 1
+            elif section and section not in slugs[slug]:
+                print(f"ERROR {it['file']}: no section '{section}' in '{slug}'")
                 problems += 1
     return problems
 
@@ -137,7 +154,17 @@ def collect():
     return items, problems
 
 
-PLOT_BLOCK = re.compile(r"^```r[^\n]*\bplot\b", re.MULTILINE)
+PLOT_BLOCK = re.compile(r"^```(?:r|python)[^\n]*\bplot\b", re.MULTILINE)
+
+
+def image_size(path):
+    """(width, height) of a PNG or GIF, so the page can reserve its space; else None."""
+    head = path.read_bytes()[:24]
+    if head.startswith(b"\x89PNG"):
+        return struct.unpack(">II", head[16:24])
+    if head.startswith(b"GIF8"):
+        return struct.unpack("<HH", head[6:10])
+    return None
 
 
 def attach_plots(items):
@@ -150,6 +177,8 @@ def attach_plots(items):
             if m:
                 found.setdefault(m.group(1), []).append((int(m.group(2)), f"plots/{f.name}"))
         it["plots"] = {n: [path for _, path in sorted(files)] for n, files in found.items()}
+        it["plot_sizes"] = {p: size for files in it["plots"].values() for p in files
+                            if (size := image_size(ROOT / p))}
         for n in range(1, blocks + 1):
             if str(n) not in it["plots"]:
                 print(f"warn  {it['file']}: plot block {n} produced no output")

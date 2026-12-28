@@ -14,6 +14,7 @@ With --plots DIR, every block fenced as ```r plot is also rendered: each plot
 it draws becomes DIR/<slug>-<n>-<k>.png, and any .png/.gif/.svg/.html file the
 block itself saves is copied there too (n = plot block number in the sheet,
 k = output number). The build puts these images after the code on the site.
+```python plot blocks work the same way: every open matplotlib figure is saved.
 
 Usage:
     python scripts/check_code.py                  # run every sheet
@@ -69,6 +70,15 @@ options(warn = 1)
 """,
     "python": "",
 }
+# Wrapped around a ```python plot block: show() is a no-op, open figures are saved.
+PY_PLOT = '''import matplotlib.pyplot as _plt
+_plt.close("all")
+_plt.show = lambda *a, **k: None
+{code}
+for _k, _n in enumerate(_plt.get_fignums(), 1):
+    _plt.figure(_n).savefig({stem} + f"-{{_k}}.png", dpi=200, bbox_inches="tight")
+_plt.close("all")
+'''
 RUNNER = {"r": ["Rscript", "--vanilla"], "python": [sys.executable]}
 EXT = {"r": ".R", "python": ".py"}
 TIMEOUT = 600
@@ -89,7 +99,7 @@ def scripts_for(body, slug=None, plot_dir=None):
     """
     out, n = {}, 0
     for lang, info, code in BLOCK.findall(body):
-        is_plot = lang == "r" and re.search(r"\bplot\b", info)
+        is_plot = re.search(r"\bplot\b", info)
         n += bool(is_plot)
         if code.lstrip().lower().startswith("# not run"):
             continue
@@ -103,6 +113,8 @@ def scripts_for(body, slug=None, plot_dir=None):
             if is_plot and plot_dir:
                 stem = json.dumps(str(Path(plot_dir) / f"{slug}-{n}"))
                 code = f".cs_start({stem})\n{code}.cs_end({stem})\n"
+        elif is_plot and plot_dir:
+            code = PY_PLOT.format(code=code, stem=repr(str(Path(plot_dir) / f"{slug}-{n}")))
         out[lang] = out.get(lang, "") + code
     return out
 

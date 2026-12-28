@@ -61,10 +61,13 @@ How it renders:
 - A sheet whose title is exactly one of its package names is a package sheet: it is listed in the
   "Packages" section with a coloured tag for its category (Data, Statistics, Visualization...).
 - Link to another sheet with `[text](#/r/r-lm-diagnostics)`; the build fails if the slug does not exist.
+- Link to one card or section with `[text](#/python/python-numpy/polynomials-fitting)`: the heading in lower case,
+  everything except letters and digits replaced by `-`. The build checks these too.
 - A filter box above each sheet hides cards, list items and table rows that do not match (shortcut: F).
 - Fence an R block as ```` ```r plot ```` to show its output after the code: every plot it draws,
   plus any `.png`, `.gif`, `.svg` or `.html` file it saves (an htmlwidget is shown interactive).
   The block must draw the plot itself, e.g. end with `p` rather than only `p <- ggplot(...)`.
+  ```` ```python plot ```` does the same for matplotlib: every figure left open by the block is shown.
 - A ```` ```output ```` block right after a code block shows console output: styled apart from code, no Copy button,
   not run. Paste the real output.
 - A ```` ```quiz ```` block becomes a practice quiz. One line per item: `? question`, `+ right option`,

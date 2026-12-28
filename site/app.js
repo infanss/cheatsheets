@@ -370,17 +370,17 @@ function resetQuiz(quiz) {
   updateQuizScore(quiz);
 }
 
-function plotFigure(files) {
+function plotFigure(files, sizes = {}) {
   const fig = document.createElement("figure");
   fig.className = "plot-output";
   fig.innerHTML = files.map((f) => /\.html$/i.test(f)
     ? `<iframe src="${esc(f)}" loading="lazy" title="Interactive output of the code above"></iframe>`
-    : `<img src="${esc(f)}" loading="lazy" alt="Plot produced by the code above">`).join("")
+    : `<img src="${esc(f)}"${sizes[f] ? ` width="${sizes[f][0]}" height="${sizes[f][1]}"` : ""} loading="lazy" alt="Plot produced by the code above">`).join("")
     + `<figcaption>Output of the code above</figcaption>`;
   return fig;
 }
 
-function enhanceCode(prose, plots) {
+function enhanceCode(prose, plots, sizes) {
   for (const pre of $$("pre", prose)) {
     const code = $("code", pre);
     if (!code) continue;
@@ -394,7 +394,7 @@ function enhanceCode(prose, plots) {
     pre.before(wrap);
     wrap.appendChild(pre);
     const files = pre.dataset.plot && plots && plots[pre.dataset.plot];
-    if (files && files.length) wrap.after(plotFigure(files));
+    if (files && files.length) wrap.after(plotFigure(files, sizes));
   }
 }
 
@@ -548,7 +548,7 @@ function renderSheet(it) {
 
   wrapBlocks(prose);
   sectionize(prose);
-  enhanceCode(prose, it.plots);
+  enhanceCode(prose, it.plots, it.plot_sizes);
   for (const table of $$("table", prose)) {
     const wrap = document.createElement("div");
     wrap.className = "table-wrap";
@@ -596,11 +596,11 @@ function renderToc(headings) {
 
 function parseHash() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
-  return { lang: parts[0], slug: parts[1] };
+  return { lang: parts[0], slug: parts[1], section: parts[2] };
 }
 
 function route() {
-  const { lang, slug } = parseHash();
+  const { lang, slug, section } = parseHash();
   const it = slug ? state.items.find((x) => x.slug === slug) : null;
 
   if (lang === "python" || lang === "r") state.lang = lang;
@@ -608,7 +608,7 @@ function route() {
   // A python-only sheet opened under /r (or vice versa) switches language.
   if (it && it.lang !== "both" && it.lang !== state.lang) {
     state.lang = it.lang;
-    history.replaceState(null, "", href(state.lang, it.slug));
+    history.replaceState(null, "", href(state.lang, it.slug) + (section ? `/${encodeURIComponent(section)}` : ""));
   }
   store.set("cs-lang", state.lang);
 
@@ -617,6 +617,18 @@ function route() {
   if (it) renderSheet(it);
   else renderHome();
   closeNav();
+  if (it && section) scrollToSection(section);
+}
+
+// #/lang/slug/section-id opens a sheet at one of its headings.
+function scrollToSection(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  if (target.closest("[hidden]")) {   // a carried-over search must not hide the target
+    $("#sheet-filter").value = "";
+    filterSheet("");
+  }
+  target.scrollIntoView({ block: "start" });
 }
 
 function go(lang, slug) {
@@ -753,6 +765,8 @@ function bind() {
       const target = document.getElementById(tocLink.getAttribute("href").slice(1));
       if (target) {
         e.preventDefault();
+        // Keep a shareable address without re-rendering the sheet.
+        if (state.current) history.replaceState(null, "", `${href(state.lang, state.current.slug)}/${encodeURIComponent(target.id)}`);
         target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
